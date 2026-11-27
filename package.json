@@ -1,0 +1,9 @@
+{
+  "name": "trading-monitor",
+  "version": "1.0.0",
+  "description": "MQL5 / Myfxbook-style Trading Account Monitor with Investor Password, MT5 Bridge, and MetaApi support",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+data/accounts.json
+connectors/copier_config.json
+connectors/copier_state.json
+__pycache__/
+*.pyc
+.env

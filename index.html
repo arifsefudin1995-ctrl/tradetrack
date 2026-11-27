@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradeTrack — Pemantau Akun Trading Ala Myfxbook &amp; MQL5</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#11192b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>TradeTrack <span class="badge-pro">MQL5 / Myfxbook Style</span></h1>
+        <p class="subtitle">Pemantau Akun Trading Read-Only (Investor Password)</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <select id="accountSelect" class="select-input" aria-label="Pilih Akun"></select>
+      <button id="themeBtn" class="btn btn-secondary" title="Ganti Tema Gelap / Terang">☀️</button>
+      <button id="publicLinkBtn" class="btn btn-secondary" title="Salin Link Profil Publik (Read-Only)">🔗 Link Publik</button>
+      <button id="tgModalBtn" class="btn btn-secondary" title="Pengaturan Notifikasi Bot Telegram">🔔 Telegram</button>
+      <button id="shareCardBtn" class="btn btn-secondary" title="Buat Kartu Share Performa (PNG)">📸 Share Card</button>
+      <button id="privacyBtn" class="btn btn-secondary" title="Sembunyikan / Tampilkan Saldo">👁️ Sensor Saldo</button>
+      <button id="exportCsvBtn" class="btn btn-secondary" title="Unduh Riwayat Transaksi (CSV)">⬇ CSV</button>
+      <button id="refreshBtn" class="btn btn-secondary" title="Sinkronkan Data Sekarang">↻ Sync</button>
+      <label class="toggle-wrap" title="Auto refresh setiap 10 detik">
+        <input type="checkbox" id="autoRefreshToggle" checked />
+        <span>Auto</span>
+      </label>
+      <button id="openModalBtn" class="btn btn-primary">+ Hubungkan Akun</button>
+      <button id="deleteAccBtn" class="btn btn-danger-outline" title="Hapus Akun Terpilih">🗑️</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Status Strip -->
+    <section class="status-strip" id="statusStrip">
+      <div class="status-left">
+        <span class="pill-verified" id="verifiedBadge">● Verified Read-Only</span>
+        <span class="meta-item">Akun: <strong id="metaAccount">-</strong></span>
+        <span class="meta-item">Server: <strong id="metaServer">-</strong></span>
+        <span class="meta-item">Leverage: <strong id="metaLeverage">-</strong></span>
+      </div>
+      <div class="status-right">
+        <span class="meta-item" id="bridgeTokenInfo" style="display:none;">
+          Bridge Token: <code id="metaBridgeToken"></code>
+        </span>
+        <span class="meta-item">Update terakhir: <strong id="metaLastSync">-</strong></span>
+      </div>
+    </section>
+
+    <!-- MQL5 Signals Hero Summary (Growth Sparkline + 6-Axis Radar + Equity/Profit Bars) -->
+    <section class="panel mql5-hero">
+      <div class="mql5-col mql5-left">
+        <div class="mql5-since" id="mql5Since">growth since 2026</div>
+        <div class="mql5-growth-big text-green" id="mql5GrowthBig">+0.00%</div>
+        <div class="mql5-spark-wrap">
+          <canvas id="mql5SparkChart"></canvas>
+        </div>
+        <div class="mql5-broker-row">
+          <span class="text-green" id="mql5ServerBadge">✔ -</span>
+          <strong id="mql5LeverageBadge">1:500</strong>
+        </div>
+      </div>
+
+      <div class="mql5-col mql5-mid">
+        <div class="mql5-radar-wrap">
+          <canvas id="mql5RadarChart"></canvas>
+        </div>
+      </div>
+
+      <div class="mql5-col mql5-right">
+        <div class="mql5-bar-row">
+          <span class="mql5-bar-lbl">Equity</span>
+          <strong class="mql5-bar-val" id="mql5EquityVal">$0.00</strong>
+          <div class="mql5-bar-track"><div class="mql5-bar-fill" id="mql5EquityBar" style="width:0%;"></div></div>
+        </div>
+        <div class="mql5-bar-row">
+          <span class="mql5-bar-lbl">Profit</span>
+          <strong class="mql5-bar-val" id="mql5ProfitVal">$0.00</strong>
+          <div class="mql5-bar-track"><div class="mql5-bar-fill" id="mql5ProfitBar" style="width:0%;"></div></div>
+        </div>
+        <div class="mql5-bar-row">
+          <span class="mql5-bar-lbl">Initial Deposit</span>
+          <strong class="mql5-bar-val" id="mql5DepositVal">$0.00</strong>
+          <div class="mql5-bar-track"><div class="mql5-bar-fill" id="mql5DepositBar" style="width:0%;"></div></div>
+        </div>
+        <div class="mql5-bar-row">
+          <span class="mql5-bar-lbl">Withdrawals</span>
+          <strong class="mql5-bar-val">$0.00</strong>
+          <div class="mql5-bar-track"><div class="mql5-bar-fill" style="width:0%;"></div></div>
+        </div>
+        <div class="mql5-bar-row">
+          <span class="mql5-bar-lbl">Deposits</span>
+          <strong class="mql5-bar-val">$0.00</strong>
+          <div class="mql5-bar-track"><div class="mql5-bar-fill" style="width:0%;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Balance</div>
+        <div class="kpi-value" id="kpiBalance">$0.00</div>
+        <div class="kpi-sub" id="kpiInitial">Modal Awal: $0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Equity</div>
+        <div class="kpi-value" id="kpiEquity">$0.00</div>
+        <div class="kpi-sub" id="kpiFloating">Floating: $0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Gain</div>
+        <div class="kpi-value" id="kpiGain">0.00%</div>
+        <div class="kpi-sub" id="kpiTradesCount">0 Transaksi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Max Drawdown</div>
+        <div class="kpi-value text-red" id="kpiDrawdown">0.00%</div>
+        <div class="kpi-sub">Penurunan Terdalam</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Win Rate</div>
+        <div class="kpi-value text-green" id="kpiWinRate">0.0%</div>
+        <div class="kpi-sub" id="kpiWinLoss">0 Win / 0 Loss</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Profit Factor</div>
+        <div class="kpi-value" id="kpiProfitFactor">0.00</div>
+        <div class="kpi-sub">Rasio Gross Profit / Loss</div>
+      </div>
+    </section>
+
+    <!-- Risk Guard Meter -->
+    <section class="panel risk-guard-panel">
+      <div class="risk-guard-top">
+        <div>
+          <strong>🛡️ Daily Risk Guard</strong>
+          <span class="muted-sm"> — Pemantau batas kerugian harian (Maks 5.0% dari Balance)</span>
+        </div>
+        <div>
+          <span id="riskTodayText" class="meta-item">Rugi Hari Ini: <strong>0.00% ($0.00)</strong></span>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="riskProgressFill" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- Prop Firm Challenge Tracker -->
+    <section class="panel prop-panel">
+      <div class="panel-header">
+        <div>
+          <h2>🏆 Tracker Challenge Prop Firm</h2>
+          <span class="muted-sm">Pantau target evaluasi akun funded (Target Profit, Max Daily Loss, Max Overall DD)</span>
+        </div>
+        <span class="pill-verified" id="propStatusBadge">In Progress</span>
+      </div>
+      <div class="prop-grid">
+        <div class="prop-item">
+          <div class="prop-top">
+            <span>Target Profit (<input type="number" id="propTargetInput" value="10" min="1" max="100" class="inline-num" />%)</span>
+            <strong id="propProfitVal">0.00%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="propProfitBar" style="width:0%;"></div></div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-top">
+            <span>Max Daily Loss (<input type="number" id="propDailyInput" value="5" min="1" max="20" class="inline-num" />%)</span>
+            <strong id="propDailyVal">0.00%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="propDailyBar" style="width:0%;"></div></div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-top">
+            <span>Max Overall DD (<input type="number" id="propOverallInput" value="10" min="1" max="50" class="inline-num" />%)</span>
+            <strong id="propOverallVal">0.00%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="propOverallBar" style="width:0%;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chart + Detailed Stats -->
+    <section class="main-grid">
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <h2>Kurva Pertumbuhan &amp; Drawdown</h2>
+          <div class="tab-group">
+            <button class="tab-btn active" data-chart="equity">Balance vs Equity</button>
+            <button class="tab-btn" data-chart="drawdown">Drawdown (%)</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel stats-panel">
+        <div class="panel-header">
+          <h2>Statistik Detail</h2>
+        </div>
+        <div class="stats-list">
+          <div class="stat-row"><span>Rata-rata Profit (Avg Win)</span><strong id="statAvgWin" class="text-green">$0.00</strong></div>
+          <div class="stat-row"><span>Rata-rata Rugi (Avg Loss)</span><strong id="statAvgLoss" class="text-red">$0.00</strong></div>
+          <div class="stat-row"><span>Transaksi Terbaik (Best)</span><strong id="statBest" class="text-green">$0.00</strong></div>
+          <div class="stat-row"><span>Transaksi Terburuk (Worst)</span><strong id="statWorst" class="text-red">$0.00</strong></div>
+        </div>
+
+        <h3 class="sub-heading">Performa per Pair / Simbol</h3>
+        <div class="table-scroll-sm">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Simbol</th>
+                <th>Trades</th>
+                <th>Win %</th>
+                <th>Net PnL</th>
+              </tr>
+            </thead>
+            <tbody id="symbolTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calendar PnL + Money Management Calculator & Weekday Stats -->
+    <section class="tools-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>📅 Kalender PnL Harian</h2>
+          <div class="tab-group">
+            <button id="calPrevBtn" class="tab-btn">&lt;</button>
+            <span id="calMonthLabel" class="cal-month-label">-</span>
+            <button id="calNextBtn" class="tab-btn">&gt;</button>
+          </div>
+        </div>
+        <div class="calendar-weekdays">
+          <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🧮 Kalkulator Lot &amp; Risiko</h2>
+        </div>
+        <div class="calc-grid">
+          <div class="form-group">
+            <label for="calcPair">Instrumen</label>
+            <select id="calcPair" class="select-input">
+              <option value="XAUUSD" selected>Gold (XAUUSD)</option>
+              <option value="FOREX">Forex (EURUSD/GBPUSD)</option>
+              <option value="CRYPTO">Crypto (BTCUSDT)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="calcRiskPct">Risiko (%)</label>
+            <input type="number" id="calcRiskPct" value="1" min="0.1" max="20" step="0.1" class="select-input" />
+          </div>
+          <div class="form-group">
+            <label for="calcEntry">Harga Entry</label>
+            <input type="number" id="calcEntry" value="2720" step="any" class="select-input" />
+          </div>
+          <div class="form-group">
+            <label for="calcSl">Harga Stop Loss</label>
+            <input type="number" id="calcSl" value="2705" step="any" class="select-input" />
+          </div>
+        </div>
+        <div class="calc-result">
+          <div>
+            <span class="muted-sm">Maksimal Risiko:</span>
+            <strong id="calcRiskUsd">$0.00</strong>
+          </div>
+          <div>
+            <span class="muted-sm">Rekomendasi Ukuran:</span>
+            <strong id="calcLotOut" class="text-green">0.00 Lot</strong>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">📊 Performa per Hari (Senin – Jumat)</h3>
+        <div class="weekday-bars" id="weekdayBars"></div>
+
+        <h3 class="sub-heading">🕒 Performa per Sesi Trading (Asia / London / New York)</h3>
+        <div class="weekday-bars" id="sessionBars"></div>
+      </div>
+    </section>
+
+    <!-- Monthly Returns Heatmap -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Analitik Bulanan (Monthly Returns %)</h2>
+      </div>
+      <div class="table-scroll">
+        <table class="heatmap-table" id="monthlyTable">
+          <thead>
+            <tr>
+              <th>Tahun</th>
+              <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
+              <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+              <th>YTD</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Open Trades & History -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="tab-group">
+          <button class="tab-btn active" data-trades="open">Open Positions (<span id="openCount">0</span>)</button>
+          <button class="tab-btn" data-trades="history">Trading History (<span id="historyCount">0</span>)</button>
+        </div>
+        <input type="text" id="tradeSearch" class="search-input" placeholder="Cari simbol (mis. XAUUSD)..." />
+      </div>
+
+      <div class="table-scroll" id="openTradesWrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Simbol</th>
+              <th>Tipe</th>
+              <th>Lots</th>
+              <th>Open Price</th>
+              <th>Current Price</th>
+              <th>SL / TP</th>
+              <th>Swap</th>
+              <th>Floating PnL</th>
+              <th>Waktu Buka</th>
+            </tr>
+          </thead>
+          <tbody id="openTradesBody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-scroll" id="historyTradesWrap" style="display:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Simbol</th>
+              <th>Tipe</th>
+              <th>Lots</th>
+              <th>Open</th>
+              <th>Close</th>
+              <th>Swap / Comm</th>
+              <th>Net Profit</th>
+              <th>Waktu Tutup</th>
+            </tr>
+          </thead>
+          <tbody id="historyTradesBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Hubungkan Akun -->
+  <div class="modal-backdrop" id="connectModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Hubungkan Akun Trading (Read-Only)</h2>
+        <button class="close-btn" id="closeModalBtn">&times;</button>
+      </div>
+      <form id="connectForm">
+        <div class="form-group">
+          <label for="accName">Nama Label Akun (Opsional)</label>
+          <input type="text" id="accName" placeholder="Contoh: Akun Real Exness" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="accBroker">Pilih Broker *</label>
+            <select id="accBroker" class="select-input full-width">
+              <option value="Global Prime">Global Prime</option>
+              <option value="Vantage">Vantage</option>
+              <option value="FP Markets">FP Markets</option>
+              <option value="Fusion Markets">Fusion Markets</option>
+              <option value="IC Markets">IC Markets</option>
+              <option value="Valetax">Valetax</option>
+              <option value="Exness">Exness</option>
+              <option value="JustMarkets">JustMarkets</option>
+              <option value="Ultima Markets">Ultima Markets</option>
+              <option value="FBS">FBS</option>
+              <option value="Elev8">Elev8</option>
+              <option value="CUSTOM">Lainnya (Ketik Manual)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="accServerSelect">Server Broker (Real / Demo) *</label>
+            <select id="accServerSelect" class="select-input full-width"></select>
+            <input type="text" id="accServerCustom" placeholder="Ketik nama server broker..." style="display:none;margin-top:6px;" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="accNumber">Nomor Akun *</label>
+          <input type="text" id="accNumber" required placeholder="Contoh: 50129481" />
+        </div>
+        <div class="form-group">
+          <label for="accInvestorPass">Password Investor (Read-Only) *</label>
+          <input type="password" id="accInvestorPass" required placeholder="Masukkan Investor Password (bukan Master Password)" />
+          <small class="help-text">Aman: Investor Password hanya mengizinkan baca data, tidak bisa open/close posisi atau withdraw.</small>
+        </div>
+        <div class="form-group">
+          <label for="accMode">Mode Koneksi</label>
+          <select id="accMode" class="select-input full-width">
+            <option value="mt5_bridge">MT5 Langsung (Otomatis Login via MT5 Windows di PC/VPS ini)</option>
+            <option value="metaapi">MetaApi Cloud (Tanpa Instal MT5 — Pakai Token MetaApi)</option>
+            <option value="demo">Demo Simulasi (Data Contoh)</option>
+          </select>
+        </div>
+        <div id="metaapiTokenWrap" style="display:none;">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="accMetaApiToken">MetaApi Token (Opsional jika diatur di server)</label>
+              <input type="password" id="accMetaApiToken" placeholder="Kosongkan jika METAAPI_TOKEN sudah ada di server" />
+            </div>
+            <div class="form-group">
+              <label for="accPlatform">Platform</label>
+              <select id="accPlatform" class="select-input">
+                <option value="mt5">MT5</option>
+                <option value="mt4">MT4</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="formError" class="form-error" style="display:none;"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Hubungkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Bot Telegram -->
+  <div class="modal-backdrop" id="tgModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🔔 Pengaturan Notifikasi Bot Telegram</h2>
+        <button class="close-btn" id="closeTgBtn">&times;</button>
+      </div>
+      <form id="tgForm">
+        <div class="form-group">
+          <label class="toggle-wrap" style="color:var(--text);font-size:13px;">
+            <input type="checkbox" id="tgEnabled" />
+            <span>Aktifkan Notifikasi Otomatis ke Telegram</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label for="tgBotToken">Telegram Bot Token (dari @BotFather)</label>
+          <input type="password" id="tgBotToken" placeholder="Contoh: 7123456789:AAF..." />
+          <small class="help-text" id="tgTokenStatus"></small>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tgChatId">Chat ID / Group ID</label>
+            <input type="text" id="tgChatId" placeholder="Contoh: 123456789 atau -100..." />
+          </div>
+          <div class="form-group">
+            <label for="tgAlertDd">Batas Alert Drawdown (%)</label>
+            <input type="number" id="tgAlertDd" value="5" min="1" max="50" step="0.5" class="select-input" />
+          </div>
+        </div>
+        <div id="tgMsg" class="help-text" style="margin-bottom:10px;"></div>
+        <div class="modal-actions">
+          <button type="button" id="tgTestBtn" class="btn btn-secondary">Tes Kirim Pesan</button>
+          <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Share Card PNG -->
+  <div class="modal-backdrop" id="shareModal" style="display:none;">
+    <div class="modal-card share-modal-card">
+      <div class="modal-header">
+        <h2>📸 Kartu Share Performa (Tanpa Nominal Saldo)</h2>
+        <button class="close-btn" id="closeShareBtn">&times;</button>
+      </div>
+      <canvas id="shareCanvas" width="760" height="400" class="share-canvas"></canvas>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="closeShareBtn2">Tutup</button>
+        <button type="button" class="btn btn-primary" id="downloadShareBtn">⬇ Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "TradeTrack — Pemantau Akun Trading",
+  "short_name": "TradeTrack",
+  "description": "Aplikasi pemantau akun trading Read-Only ala Myfxbook & MQL5",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b111e",
+  "theme_color": "#11192b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

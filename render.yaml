@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: tradetrack-monitor
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: METAAPI_TOKEN
+        sync: false
