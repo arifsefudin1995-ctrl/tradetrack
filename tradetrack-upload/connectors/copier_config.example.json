@@ -1,0 +1,26 @@
+{
+  "tradetrack_url": "http://localhost:3456/api/bridge/sync",
+  "bridge_token": "TEMPEL_BRIDGE_TOKEN_DARI_WEB",
+  "poll_interval_ms": 100,
+  "slippage_points": 20,
+  "magic_number": 990011,
+  "master": {
+    "terminal_path": "C:\\MT5_Master\\terminal64.exe",
+    "login": 50129481,
+    "password": "MasterPasswordAtauInvestorPassword",
+    "server": "GlobalPrime-Trade"
+  },
+  "followers": [
+    {
+      "name": "Investor Budi",
+      "enabled": true,
+      "terminal_path": "C:\\MT5_Investor1\\terminal64.exe",
+      "login": 50199901,
+      "password": "PasswordTradingInvestor1",
+      "server": "GlobalPrime-Trade",
+      "risk_multiplier": 1.0,
+      "max_lot": 5.0,
+      "copy_sl_tp": true
+    }
+  ]
+}
